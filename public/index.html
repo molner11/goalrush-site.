@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GoalRush — Сетевой футбольный симулятор</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="brand">⚡ GOALRUSH</div>
+    <div class="player-sub"><span id="playerName">Игрок</span> • <span id="leagueRank">Новичок</span></div>
+  </div>
+  <div class="stats">
+    <span class="pill">🏆 <b id="myRating">1000</b></span>
+    <span class="pill">🥇 <b id="myCups">0</b></span>
+  </div>
+</header>
+
+<main>
+  <!-- Вкладка 1: Матчи и турниры -->
+  <section id="tab-play" class="tab active">
+    <div id="arenaCard" class="card arena-card" style="display:none;">
+      <div class="row">
+        <b id="matchTitle">Матч GoalRush</b>
+        <span id="roundLabel">Раунд 1/5</span>
+      </div>
+      <div class="scoreboard" id="scoreBoard">0 : 0</div>
+      <div class="arena-msg" id="arenaMsg">Поиск соперника по сети...</div>
+      <div class="zones" id="zoneButtons">
+        <button class="zone-btn" onclick="makeMove(0)">↖ Влево</button>
+        <button class="zone-btn" onclick="makeMove(1)">⬆ Центр</button>
+        <button class="zone-btn" onclick="makeMove(2)">↗ Вправо</button>
+      </div>
+      <button class="btn-cancel" id="cancelBtn" onclick="cancelSearch()">Отменить поиск</button>
+    </div>
+
+    <div class="card">
+      <div class="row"><h3>⚔️ Быстрый матч 1 на 1</h3><span class="badge live">Онлайн</span></div>
+      <p>Сетевой поединок против живого соперника. Победа: +25 рейтинга.</p>
+      <button class="btn-blue" onclick="startOnline('quick', 'Быстрый матч 1 на 1')">Найти соперника</button>
+    </div>
+
+    <div class="card">
+      <div class="row"><h3>⚡ Блиц-турнир</h3><span class="badge wait" id="blitzTime">--:--</span></div>
+      <p>Сетевой кубок по расписанию. Победа даёт +60 рейтинга и трофей.</p>
+      <button class="btn-green" id="blitzBtn" onclick="startOnline('blitz', 'Блиц-турнир GoalRush')">Участвовать</button>
+    </div>
+
+    <div class="card">
+      <div class="row"><h3>🌟 Лига чемпионов</h3><span class="badge wait" id="uclTime">--</span></div>
+      <p>Главный еженедельный сетевой турнир. Награда: +150 рейтинга и кубок.</p>
+      <button class="btn-blue" id="uclBtn" onclick="startOnline('ucl', 'Лига чемпионов')">Играть в ЛЧ</button>
+    </div>
+
+    <div class="card">
+      <div class="row"><h3>🌍 Чемпионат мира</h3><span class="badge wait" id="wcTime">--</span></div>
+      <p>Главный сетевой турнир месяца! Победитель получает +400 рейтинга и кубок мира.</p>
+      <button class="btn-gold" id="wcBtn" onclick="startOnline('wc', 'Чемпионат мира')">Играть на ЧМ</button>
+    </div>
+
+    <div class="card">
+      <div class="row"><h3>🤝 Товарищеский матч</h3><span class="badge offline">Офлайн 24/7</span></div>
+      <p>Тренировка серии пенальти против бота, работает даже без интернета.</p>
+      <button class="btn-secondary" onclick="startOffline()">Тренироваться офлайн</button>
+
+      <div id="offlineBox" class="offline-box" style="display:none;">
+        <div class="scoreboard" id="offScore">0 : 0</div>
+        <div class="arena-msg" id="offMsg">Удар 1/5: выбери угол!</div>
+        <div class="zones">
+          <button class="zone-btn" onclick="shootOffline(0)">↖ Влево</button>
+          <button class="zone-btn" onclick="shootOffline(1)">⬆ Центр</button>
+          <button class="zone-btn" onclick="shootOffline(2)">↗ Вправо</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Вкладка 2: Рейтинг -->
+  <section id="tab-rank" class="tab">
+    <div class="card">
+      <h3>🏆 Таблица лидеров GoalRush</h3>
+      <p>Рейтинг обновляется в реальном времени после каждого матча.</p>
+      <div id="leaderboardList"></div>
+    </div>
+  </section>
+
+  <!-- Вкладка 3: Профиль и смена ника -->
+  <section id="tab-profile" class="tab">
+    <div class="card">
+      <h3>👤 Профиль игрока</h3>
+      <p>Твой ранг: <b id="profRank" style="color:var(--green);">Новичок</b></p>
+
+      <div class="nick-box">
+        <input type="text" id="nickInput" maxlength="20" placeholder="Введи свой ник..." />
+        <button class="btn-blue" onclick="saveNickname()">Сохранить ник</button>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-box"><b id="profRating">1000</b><span>Рейтинг</span></div>
+        <div class="stat-box"><b id="profCups">0</b><span>Кубков</span></div>
+        <div class="stat-box"><b id="profWins">0</b><span>Побед</span></div>
+      </div>
+
+      <button class="btn-green" onclick="copyInviteLink()">🔗 Скопировать ссылку на сайт для друзей</button>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button class="active" onclick="switchTab('play', this)">⚽<span>Матчи</span></button>
+  <button onclick="switchTab('rank', this)">🏆<span>Рейтинг</span></button>
+  <button onclick="switchTab('profile', this)">👤<span>Профиль</span></button>
+</nav>
+
+<script src="offline.js"></script>
+<script src="client.js"></script>
+</body>
+</html>
